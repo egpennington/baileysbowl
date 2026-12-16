@@ -1,0 +1,124 @@
+# PL Dev Team — Lite: standard CI
+# Runs on PRs to main and pushes to main. Never uses real credentials; never calls paid APIs.
+# Policy and required manual settings: docs/ci.md
+
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "22"
+  # Sentinels: fake values injected at build time. If any appears in dist/, a secret is leaking.
+  SENTINEL_KEY: PL-LITE-CI-SENTINEL-KEY-NOT-REAL
+  SENTINEL_PASSCODE: PL-LITE-CI-SENTINEL-PASSCODE-NOT-REAL
+
+jobs:
+  verify:
+    name: Lint, test, build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install (lockfile only, no install scripts)
+        run: npm ci --ignore-scripts
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test (mocked API, no network credentials)
+        env:
+          ANTHROPIC_API_KEY: ""
+        run: npm test
+
+      - name: Build with sentinel secrets
+        env:
+          ANTHROPIC_API_KEY: ${{ env.SENTINEL_KEY }}
+          VITE_ANTHROPIC_API_KEY: ${{ env.SENTINEL_KEY }}
+          APP_PASSCODE: ${{ env.SENTINEL_PASSCODE }}
+        run: npm run build
+
+      - name: Scan build output for credentials
+        run: |
+          fail=0
+          for p in "$SENTINEL_KEY" "$SENTINEL_PASSCODE" "sk-ant-" "dangerouslyAllowBrowser" "api.anthropic.com" "x-api-key"; do
+            if grep -rqF -- "$p" dist; then
+              echo "::error title=Credential exposure::Build output contains '$p'"
+              fail=1
+            fi
+          done
+          [ "$fail" -eq 0 ] && echo "Build output clean: no sentinels or credential markers."
+          exit "$fail"
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: "8.30.1"
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install gitleaks (pinned, checksum-verified)
+        run: |
+          curl -sSfL -o gitleaks.tar.gz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz gitleaks
+          ./gitleaks version
+
+      - name: Scan full git history (values redacted)
+        run: ./gitleaks git --redact --no-banner --exit-code 1 .
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Production dependencies (blocks on high/critical)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: All dependencies (report only, shown as warning)
+        run: |
+          if npm audit > audit.txt 2>&1; then
+            echo "No known vulnerabilities in any dependency."
+          else
+            summary=$(grep -E '^[0-9]+ (low|moderate|high|critical|vulnerabilit)' audit.txt | tail -n 1)
+            echo "::warning title=Dev/all-dependency vulnerabilities (non-blocking)::${summary:-see job summary}"
+          fi
+          {
+            echo "## npm audit — all dependencies (report only)"
+            echo '```'
+            cat audit.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
