@@ -24,7 +24,9 @@ export default function IngredientsList(props) {
 
           {/* ✅ Button group */}
           <div className="recipe-buttons">
-            <button onClick={props.getRecipe}>Get a recipe</button>
+            <button onClick={props.getRecipe} disabled={props.isLoading}>
+              {props.isLoading ? "Chef Bailey is cooking…" : "Get a recipe"}
+            </button>
 
             <button
               type="button"
