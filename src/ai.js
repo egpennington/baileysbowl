@@ -1,7 +1,10 @@
 // ai.js
-// Calls the server-side Netlify Function. No API key ever lives in the browser.
+// Calls the server-side Netlify Functions. No API key ever lives in the browser.
+// Authorization: a remembered-device cookie (HttpOnly, set by /api/session) or the
+// passcode, which is kept in sessionStorage only for the current tab.
 
 const RECIPE_ENDPOINT = "/api/recipe"
+const SESSION_ENDPOINT = "/api/session"
 const PASSCODE_KEY = "baileysbowl-passcode"
 
 function readPasscode() {
@@ -21,31 +24,81 @@ function storePasscode(value) {
     }
 }
 
-function getPasscode() {
-    let passcode = readPasscode()
-    if (!passcode) {
-        passcode = window.prompt("Enter your Bailey's Bowl passcode:")?.trim()
-        if (!passcode) throw new Error("A passcode is needed to get a recipe.")
-        storePasscode(passcode)
-    }
+function askPasscode() {
+    const passcode = window.prompt("Enter your Bailey's Bowl passcode:")?.trim()
+    if (!passcode) throw new Error("A passcode is needed to get a recipe.")
     return passcode
 }
 
-export async function getRecipeFromChefClaude(ingredientsArr, cuisine) {
-    const passcode = getPasscode()
-
-    let response
+async function postRecipe(body, passcode) {
+    const headers = { "Content-Type": "application/json" }
+    if (passcode) headers["x-app-passcode"] = passcode
     try {
-        response = await fetch(RECIPE_ENDPOINT, {
+        return await fetch(RECIPE_ENDPOINT, {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "x-app-passcode": passcode,
-            },
-            body: JSON.stringify({ ingredients: ingredientsArr, cuisine }),
+            headers,
+            credentials: "same-origin",
+            body,
         })
     } catch {
         throw new Error("Couldn't reach Chef Bailey. Check your connection and try again.")
+    }
+}
+
+// Remember-device status. Never throws; returns available:false if the service is unreachable.
+export async function getDeviceStatus() {
+    try {
+        const response = await fetch(SESSION_ENDPOINT, { credentials: "same-origin" })
+        if (!response.ok) return { available: false, remembered: false, expiresAt: null }
+        const data = await response.json()
+        return {
+            available: data.available === true,
+            remembered: data.remembered === true,
+            expiresAt: data.expiresAt ?? null,
+        }
+    } catch {
+        return { available: false, remembered: false, expiresAt: null }
+    }
+}
+
+async function rememberDevice(passcode) {
+    try {
+        const response = await fetch(SESSION_ENDPOINT, {
+            method: "POST",
+            headers: { "x-app-passcode": passcode },
+            credentials: "same-origin",
+        })
+        return response.ok
+    } catch {
+        return false
+    }
+}
+
+export async function forgetDevice() {
+    storePasscode(null)
+    const response = await fetch(SESSION_ENDPOINT, {
+        method: "DELETE",
+        credentials: "same-origin",
+    })
+    if (!response.ok) throw new Error("Couldn't forget this device. Please try again.")
+}
+
+export async function getRecipeFromChefClaude(ingredientsArr, cuisine, { remember = false } = {}) {
+    const body = JSON.stringify({ ingredients: ingredientsArr, cuisine })
+
+    // First try with this tab's passcode, or with no passcode so a remembered-device cookie can authorize.
+    let response = await postRecipe(body, readPasscode())
+
+    if (response.status === 401) {
+        storePasscode(null)
+        const passcode = askPasscode()
+        let headerPasscode = passcode
+        if (remember && (await rememberDevice(passcode))) {
+            headerPasscode = null // the cookie now authorizes this device
+        } else {
+            storePasscode(passcode)
+        }
+        response = await postRecipe(body, headerPasscode)
     }
 
     let data = {}

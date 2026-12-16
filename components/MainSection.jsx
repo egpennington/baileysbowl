@@ -2,7 +2,7 @@
 import React from "react";
 import ClaudeRecipe from "./ClaudeRecipe";
 import IngredientsList from "./IngredientsList";
-import { getRecipeFromChefClaude } from "../src/ai";
+import { getRecipeFromChefClaude, getDeviceStatus, forgetDevice } from "../src/ai";
 
 // Single source of truth for UI version label
 import packageJson from "../package.json"
@@ -73,6 +73,14 @@ export default function MainSection() {
     const [isLoading, setIsLoading] = React.useState(false);
     const [error, setError] = React.useState("");
 
+    // Remember-this-device status comes from the server (the cookie is HttpOnly).
+    const [device, setDevice] = React.useState({ available: false, remembered: false, expiresAt: null });
+    const [rememberDevice, setRememberDevice] = React.useState(false);
+
+    React.useEffect(() => {
+        getDeviceStatus().then(setDevice);
+    }, []);
+
     async function getRecipe() {
         if (isLoading) return;
         setIsLoading(true);
@@ -80,14 +88,26 @@ export default function MainSection() {
         try {
             const recipeMarkdown = await getRecipeFromChefClaude(
                 ingredients,
-                cuisine
+                cuisine,
+                { remember: rememberDevice && device.available && !device.remembered }
             );
             setRecipe(recipeMarkdown);
         } catch (err) {
             setError(err.message || "Something went wrong. Please try again.");
         } finally {
             setIsLoading(false);
+            setDevice(await getDeviceStatus());
         }
+    }
+
+    async function handleForgetDevice() {
+        try {
+            await forgetDevice();
+            setRememberDevice(false);
+        } catch (err) {
+            setError(err.message);
+        }
+        setDevice(await getDeviceStatus());
     }
 
     function addIngredient(formData) {
@@ -226,6 +246,34 @@ export default function MainSection() {
                                 </li>
                             ))}
                         </ul>
+                    </section>
+                )}
+
+                {/* Remember this device (hidden when the server has it disabled) */}
+                {device.available && (
+                    <section className="device-access">
+                        {device.remembered ? (
+                            <p>
+                                This device is remembered until{" "}
+                                {new Date(device.expiresAt).toLocaleDateString()}.{" "}
+                                <button
+                                    type="button"
+                                    className="secondary-button"
+                                    onClick={handleForgetDevice}
+                                >
+                                    Forget this device
+                                </button>
+                            </p>
+                        ) : (
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    checked={rememberDevice}
+                                    onChange={(e) => setRememberDevice(e.target.checked)}
+                                />{" "}
+                                Remember this device for 30 days
+                            </label>
+                        )}
                     </section>
                 )}
             </main>

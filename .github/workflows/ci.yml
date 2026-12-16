@@ -22,6 +22,7 @@ env:
   # Sentinels: fake values injected at build time. If any appears in dist/, a secret is leaking.
   SENTINEL_KEY: PL-LITE-CI-SENTINEL-KEY-NOT-REAL
   SENTINEL_PASSCODE: PL-LITE-CI-SENTINEL-PASSCODE-NOT-REAL
+  SENTINEL_SESSION: PL-LITE-CI-SENTINEL-SESSION-SECRET-NOT-REAL
 
 jobs:
   verify:
@@ -54,12 +55,13 @@ jobs:
           ANTHROPIC_API_KEY: ${{ env.SENTINEL_KEY }}
           VITE_ANTHROPIC_API_KEY: ${{ env.SENTINEL_KEY }}
           APP_PASSCODE: ${{ env.SENTINEL_PASSCODE }}
+          SESSION_SECRET: ${{ env.SENTINEL_SESSION }}
         run: npm run build
 
       - name: Scan build output for credentials
         run: |
           fail=0
-          for p in "$SENTINEL_KEY" "$SENTINEL_PASSCODE" "sk-ant-" "dangerouslyAllowBrowser" "api.anthropic.com" "x-api-key"; do
+          for p in "$SENTINEL_KEY" "$SENTINEL_PASSCODE" "$SENTINEL_SESSION" "sk-ant-" "dangerouslyAllowBrowser" "api.anthropic.com" "x-api-key"; do
             if grep -rqF -- "$p" dist; then
               echo "::error title=Credential exposure::Build output contains '$p'"
               fail=1

@@ -28,7 +28,7 @@
 
 **GitHub → Settings → Actions → General:** workflow permissions *Read repository contents*; require approval for fork PR workflows from outside collaborators; require actions to be pinned to a full-length commit SHA.
 
-**Netlify → Environment variables:** `ANTHROPIC_API_KEY` and `APP_PASSCODE`, scope **Functions**, deploy context **Production only**, so deploy previews get no credentials and return 503. Never use a `VITE_` prefix for secrets. For a public repo, set the sensitive-variable policy for fork PRs to require approval.
+**Netlify → Environment variables:** `ANTHROPIC_API_KEY`, `APP_PASSCODE` and `SESSION_SECRET`, scope **Functions**, deploy context **Production only**, so deploy previews get no credentials and return 503. Never use a `VITE_` prefix for secrets. For a public repo, set the sensitive-variable policy for fork PRs to require approval.
 
 ## Reusing for another PL Lite project
 
