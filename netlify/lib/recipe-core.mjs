@@ -6,8 +6,8 @@ import { createHash, timingSafeEqual } from "node:crypto"
 
 export const MODEL = "claude-haiku-5-5"
 export const MAX_TOKENS = 4000
-export const MAX_BODY_BYTES = 4096
-export const MAX_INGREDIENTS = 30
+export const MAX_BODY_BYTES = 32768
+export const MAX_INGREDIENTS = 150
 export const MAX_INGREDIENT_LENGTH = 50
 export const CUISINES = [
     "Any",

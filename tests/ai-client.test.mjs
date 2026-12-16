@@ -2,7 +2,8 @@
 import { test, beforeEach } from "node:test"
 import assert from "node:assert/strict"
 
-const store = new Map()
+const store = new Map() // sessionStorage stand-in
+const persistent = new Map() // localStorage stand-in; must never hold the passcode
 let promptAnswer = null
 let promptCalls = 0
 let fetchCalls = []
@@ -12,10 +13,15 @@ function setGlobal(name, value) {
     Object.defineProperty(globalThis, name, { value, configurable: true, writable: true })
 }
 
-setGlobal("localStorage", {
+setGlobal("sessionStorage", {
     getItem: (k) => (store.has(k) ? store.get(k) : null),
     setItem: (k, v) => store.set(k, String(v)),
     removeItem: (k) => store.delete(k),
+})
+setGlobal("localStorage", {
+    getItem: (k) => (persistent.has(k) ? persistent.get(k) : null),
+    setItem: (k, v) => persistent.set(k, String(v)),
+    removeItem: (k) => persistent.delete(k),
 })
 setGlobal("window", {
     prompt: () => {
@@ -71,6 +77,23 @@ test("asks for the passcode once and remembers it", async () => {
     await getRecipeFromChefClaude(["rice"], "Any")
     assert.equal(promptCalls, 1)
     assert.equal(store.get("baileysbowl-passcode"), "open-sesame")
+})
+
+test("keeps the passcode in sessionStorage only, never localStorage", async () => {
+    persistent.clear()
+    promptAnswer = "open-sesame"
+    await getRecipeFromChefClaude(["rice"], "Any")
+    assert.equal(store.get("baileysbowl-passcode"), "open-sesame")
+    assert.equal(persistent.size, 0)
+})
+
+test("ignores a passcode found in localStorage", async () => {
+    persistent.set("baileysbowl-passcode", "old-persistent")
+    promptAnswer = "fresh"
+    await getRecipeFromChefClaude(["rice"], "Any")
+    assert.equal(promptCalls, 1)
+    assert.equal(fetchCalls[0].init.headers["x-app-passcode"], "fresh")
+    persistent.clear()
 })
 
 test("throws without calling the server if the passcode prompt is cancelled", async () => {

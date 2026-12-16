@@ -6,7 +6,7 @@ const PASSCODE_KEY = "baileysbowl-passcode"
 
 function readPasscode() {
     try {
-        return localStorage.getItem(PASSCODE_KEY)
+        return sessionStorage.getItem(PASSCODE_KEY)
     } catch {
         return null
     }
@@ -14,8 +14,8 @@ function readPasscode() {
 
 function storePasscode(value) {
     try {
-        if (value) localStorage.setItem(PASSCODE_KEY, value)
-        else localStorage.removeItem(PASSCODE_KEY)
+        if (value) sessionStorage.setItem(PASSCODE_KEY, value)
+        else sessionStorage.removeItem(PASSCODE_KEY)
     } catch {
         // Storage unavailable: the passcode is asked for again next time.
     }

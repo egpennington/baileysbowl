@@ -8,6 +8,7 @@ import {
     MODEL,
     MAX_TOKENS,
     MAX_INGREDIENTS,
+    MAX_BODY_BYTES,
 } from "../netlify/lib/recipe-core.mjs"
 
 const FAKE_KEY = "test-key-not-real"
@@ -96,11 +97,36 @@ test("rejects a wrong passcode with 401", async () => {
 
 // --- Request validation ---
 
-test("rejects bodies over 4 KB with 413", async () => {
+test("rejects bodies over 32 KB with 413", async () => {
     const { handler, calls } = makeHandler()
-    const res = await handler(post(null, { raw: JSON.stringify({ x: "a".repeat(5000) }) }))
+    const res = await handler(post(null, { raw: JSON.stringify({ x: "a".repeat(33000) }) }))
     assert.equal(res.status, 413)
     assert.equal(calls.length, 0)
+})
+
+test("limits are 150 ingredients and 32 KB", () => {
+    assert.equal(MAX_INGREDIENTS, 150)
+    assert.equal(MAX_BODY_BYTES, 32768)
+})
+
+test("accepts the maximum valid request: 150 ingredients of 50 characters", async () => {
+    const { handler, calls } = makeHandler()
+    const ingredients = Array.from({ length: 150 }, (_, i) =>
+        `${i}`.padEnd(50, "x")
+    )
+    const res = await handler(post({ ingredients, cuisine: "Italian" }))
+    assert.equal(res.status, 200)
+    assert.equal(calls.length, 1)
+})
+
+test("worst-case multi-byte input (150 x 50 Korean chars) fits the body limit", async () => {
+    const { handler, calls } = makeHandler()
+    const ingredients = Array(150).fill("김".repeat(50)) // 3 bytes per char in UTF-8
+    const raw = JSON.stringify({ ingredients, cuisine: "Korean" })
+    assert.ok(Buffer.byteLength(raw) > 22000 && Buffer.byteLength(raw) < MAX_BODY_BYTES)
+    const res = await handler(post(null, { raw }))
+    assert.equal(res.status, 200)
+    assert.equal(calls.length, 1)
 })
 
 test("rejects invalid JSON with 400", async () => {

@@ -67,7 +67,7 @@ Set these in **Netlify → Site configuration → Environment variables**, scope
 | Variable | Purpose |
 |---|---|
 | `ANTHROPIC_API_KEY` | Anthropic API key. **Never** prefix it with `VITE_` (Vite publishes `VITE_*` values in the frontend bundle). |
-| `APP_PASSCODE` | Shared passcode. The app asks for it once per device. |
+| `APP_PASSCODE` | Shared passcode. The app asks for it once per browser session (kept in sessionStorage, never localStorage). |
 
 If either is missing, the function refuses all requests (fail closed). The function also validates input, fixes the model and token limit server-side, and is rate limited to 10 requests per minute per IP.
 

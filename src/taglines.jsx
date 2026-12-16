@@ -1,4 +1,4 @@
-export default TAGLINES = {
+const TAGLINES = {
   hero: "Turn what you have into what you crave",
 
   personality: [
@@ -16,3 +16,5 @@ export default TAGLINES = {
     "No shopping list? No problem.",
   ],
 };
+
+export default TAGLINES;
