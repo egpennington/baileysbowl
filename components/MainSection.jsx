@@ -70,12 +70,24 @@ export default function MainSection() {
         }
     }, [recipe]);
 
+    const [isLoading, setIsLoading] = React.useState(false);
+    const [error, setError] = React.useState("");
+
     async function getRecipe() {
-        const recipeMarkdown = await getRecipeFromChefClaude(
-            ingredients,
-            cuisine
-        );
-        setRecipe(recipeMarkdown);
+        if (isLoading) return;
+        setIsLoading(true);
+        setError("");
+        try {
+            const recipeMarkdown = await getRecipeFromChefClaude(
+                ingredients,
+                cuisine
+            );
+            setRecipe(recipeMarkdown);
+        } catch (err) {
+            setError(err.message || "Something went wrong. Please try again.");
+        } finally {
+            setIsLoading(false);
+        }
     }
 
     function addIngredient(formData) {
@@ -89,6 +101,7 @@ export default function MainSection() {
         setIngredients([]);
         setRecipe("");
         setCuisine("Any");
+        setError("");
     }
 
     // Save current recipe into saved list
@@ -154,7 +167,14 @@ export default function MainSection() {
                         ingredients={ingredients}
                         getRecipe={getRecipe}
                         onStartNew={startNewRecipe}
+                        isLoading={isLoading}
                     />
+                )}
+
+                {error && (
+                    <p className="recipe-error" role="alert">
+                        {error}
+                    </p>
                 )}
 
                 {recipe && (

@@ -55,7 +55,7 @@ self.addEventListener('fetch', (event) => {
         const cache = await caches.open(CACHE_NAME);
         cache.put(event.request, networkResponse.clone());
         return networkResponse;
-      } catch (err) {
+      } catch {
         const cached = await caches.match(event.request);
         if (cached) return cached;
         return caches.match('/index.html');
