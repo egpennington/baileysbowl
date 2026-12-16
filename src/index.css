@@ -338,3 +338,14 @@ fieldset {
   background-color: #fdecea;
   color: #b71c1c;
 }
+
+/* Remember this device */
+.device-access {
+  margin-top: 2rem;
+  font-size: 0.875rem;
+  color: #555;
+}
+
+.device-access label {
+  cursor: pointer;
+}

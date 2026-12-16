@@ -2,7 +2,8 @@
 // Kept separate from the handler so it can be tested with a mocked client.
 // Never log request bodies, passcodes or the API key.
 
-import { createHash, timingSafeEqual } from "node:crypto"
+import { json, isCrossSite } from "./http.mjs"
+import { passcodeMatches, sessionFromRequest } from "./auth.mjs"
 
 export const MODEL = "claude-haiku-5-5"
 export const MAX_TOKENS = 4000
@@ -26,24 +27,6 @@ If the user mentions a cuisine or style (for example: Korean, Japanese, Chinese,
 
 Format your response in markdown to make it easier to render to a web page.
 `
-
-function json(status, body) {
-    return new Response(JSON.stringify(body), {
-        status,
-        headers: {
-            "Content-Type": "application/json",
-            "Cache-Control": "no-store",
-        },
-    })
-}
-
-function passcodeMatches(provided, expected) {
-    if (typeof provided !== "string" || provided.length === 0) return false
-    // Hash both sides so lengths match and comparison is constant-time.
-    const a = createHash("sha256").update(provided).digest()
-    const b = createHash("sha256").update(expected).digest()
-    return timingSafeEqual(a, b)
-}
 
 export function validateRecipeRequest(body) {
     if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -102,6 +85,9 @@ export function createRecipeHandler({ env, createClient, logger = console }) {
         if (req.method !== "POST") {
             return json(405, { error: "Method not allowed." })
         }
+        if (isCrossSite(req)) {
+            return json(403, { error: "Cross-site request rejected." })
+        }
 
         const apiKey = env.ANTHROPIC_API_KEY
         const passcode = env.APP_PASSCODE
@@ -111,7 +97,11 @@ export function createRecipeHandler({ env, createClient, logger = console }) {
             return json(503, { error: "Recipe service is not configured." })
         }
 
-        if (!passcodeMatches(req.headers.get("x-app-passcode"), passcode)) {
+        // Authorized by the passcode header, or by a valid remembered-device cookie.
+        const authorized =
+            passcodeMatches(req.headers.get("x-app-passcode"), passcode) ||
+            sessionFromRequest(req, env) !== null
+        if (!authorized) {
             return json(401, { error: "Incorrect passcode." })
         }
 

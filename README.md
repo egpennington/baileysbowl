@@ -68,6 +68,7 @@ Set these in **Netlify → Site configuration → Environment variables**, scope
 |---|---|
 | `ANTHROPIC_API_KEY` | Anthropic API key. **Never** prefix it with `VITE_` (Vite publishes `VITE_*` values in the frontend bundle). |
 | `APP_PASSCODE` | Shared passcode. The app asks for it once per browser session (kept in sessionStorage, never localStorage). |
+| `SESSION_SECRET` | Optional. Enables **Remember this device for 30 days** (signed, HttpOnly, Secure, SameSite=Strict cookie; the passcode is never stored). Use a long random value, e.g. `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`. Changing `SESSION_SECRET` or `APP_PASSCODE` (then redeploying) signs out every remembered device. If unset, the option is hidden. |
 
 If either is missing, the function refuses all requests (fail closed). The function also validates input, fixes the model and token limit server-side, and is rate limited to 10 requests per minute per IP.
 
