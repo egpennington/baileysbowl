@@ -3,6 +3,9 @@ import React from "react";
 import ClaudeRecipe from "./ClaudeRecipe";
 import IngredientsList from "./IngredientsList";
 import Cupboard from "./Cupboard";
+import Notice from "./Notice";
+import { warning } from "../src/notice";
+import { loadCategories, saveCategories } from "../src/categories";
 import { getRecipeFromChefClaude, getDeviceStatus, forgetDevice } from "../src/ai";
 import {
     loadCupboard,
@@ -52,6 +55,12 @@ export default function MainSection() {
     React.useEffect(() => {
         saveCupboard(cupboard);
     }, [cupboard]);
+
+    // Manual category choices (automatic categories are worked out from the name, not stored)
+    const [categories, setCategories] = React.useState(() => loadCategories());
+    React.useEffect(() => {
+        saveCategories(categories);
+    }, [categories]);
 
     const recipeSection = React.useRef(null);
 
@@ -132,11 +141,11 @@ export default function MainSection() {
         setDevice(await getDeviceStatus());
     }
 
-    const [addMessage, setAddMessage] = React.useState("");
+    const [addNotice, setAddNotice] = React.useState(null);
 
     function addIngredient(formData) {
         const result = addIngredientToList(ingredients, formData.get("ingredient") ?? "");
-        setAddMessage(result.error ?? "");
+        setAddNotice(warning(result.error));
         if (!result.error) setIngredients(result.ingredients);
     }
 
@@ -176,13 +185,12 @@ export default function MainSection() {
                         type="text"
                         placeholder="e.g. oregeno"
                         aria-label="Add ingredient"
+                        aria-describedby="add-ingredient-notice"
                         name="ingredient"
                     />
                     <button>Add ingredient</button>
                 </form>
-                {addMessage && (
-                    <p className="add-ingredient-message" role="status">{addMessage}</p>
-                )}
+                <Notice id="add-ingredient-notice" notice={addNotice} />
 
                 {/* Cuisine selector */}
                 <section className="cuisine-selector">
@@ -211,6 +219,8 @@ export default function MainSection() {
                 <Cupboard
                     cupboard={cupboard}
                     setCupboard={setCupboard}
+                    categories={categories}
+                    setCategories={setCategories}
                     ingredients={ingredients}
                     setIngredients={setIngredients}
                 />

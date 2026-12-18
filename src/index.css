@@ -44,7 +44,7 @@ body {
 /* add ingredient form */
 main {
   padding: 30px 30px 10px;
-  max-width: 600px;
+  max-width: 1200px;
   min-width: 150px;
   margin: 0 auto;
 }
@@ -403,22 +403,23 @@ fieldset {
   cursor: default;
 }
 
-.add-ingredient-message,
-.cupboard-message,
 .cupboard-empty {
   margin-top: 0.5rem;
   font-size: 0.85rem;
   color: #555;
 }
 
-/* Responsive columns: 2 on phones, 3 on desktop (main is max 600px) */
-.cupboard-grid {
+/* Responsive columns for both ingredient lists: 1 on phones, 3 on tablets, 4 on small
+   laptops, 5 on wide desktops (main is max 1200px). Columns stay wide enough that names
+   wrap between words, never inside them. */
+.cupboard-grid,
+.ingredients-list {
   list-style: none;
   padding: 0;
   margin-top: 0.75rem;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
-  gap: 0.25rem 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+  gap: 0.35rem 0.75rem;
 }
 
 .cupboard-item {
@@ -435,7 +436,6 @@ fieldset {
 .cupboard-item label {
   flex: 1;
   min-width: 0;
-  overflow-wrap: anywhere;
   cursor: pointer;
   color: #475467;
 }
@@ -501,4 +501,293 @@ fieldset {
 
 .saved-recipes-actions {
   flex-wrap: wrap;
+}
+
+/* ---- The Kitchen: wider layout, categories, search, notices, touch targets ---- */
+
+/* Wide screens use the extra width for the ingredient grids; text blocks stay readable */
+.add-ingredient-form,
+.suggested-recipe-container,
+.recipe-error {
+  max-width: 760px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.saved-recipes,
+.device-access {
+  max-width: 900px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Ingredient names wrap only between words, never mid-word */
+.item-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: manual;
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.ingredients-list {
+  margin-bottom: 1.5rem;
+}
+
+.ingredients-list li,
+.cupboard-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+  padding: 0.15rem 0.25rem 0.15rem 0.6rem;
+  border: 1px solid #ecebe6;
+  border-radius: 8px;
+  background: #fff;
+  color: #475467;
+  line-height: 1.35;
+}
+
+.cupboard-item label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+}
+
+.cupboard-item input[type="checkbox"] {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+  accent-color: #d17557;
+}
+
+/* Touch-friendly icon buttons (36 x 40px) */
+.icon-button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.25rem;
+  min-height: 2.5rem;
+}
+
+.cupboard-item.editing {
+  grid-column: 1 / -1;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0.4rem 0.5rem;
+}
+
+.cupboard-edit {
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.cupboard-edit input {
+  flex: 1 1 12rem;
+  padding: 0.45rem 0.6rem;
+  font-size: 1rem;
+}
+
+.cupboard-edit select {
+  flex: 1 1 12rem;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid #d0d5dd;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 0.95rem;
+}
+
+/* Search and selection summary */
+.cupboard-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+}
+
+.search-input {
+  flex: 1 1 14rem;
+  max-width: 24rem;
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid #d0d5dd;
+  border-radius: 999px;
+  font-size: 1rem;
+  background: #fff;
+}
+
+.cupboard-toolbar .search-input {
+  margin-top: 0;
+}
+
+.selection-summary,
+.search-summary {
+  font-size: 0.85rem;
+  color: #667085;
+}
+
+.search-summary {
+  margin-top: 0.4rem;
+}
+
+.actions-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #667085;
+}
+
+.search-actions {
+  padding: 0.4rem 0.6rem;
+  border-radius: 8px;
+  background: #fff4ef;
+  border: 1px dashed #d17557;
+}
+
+/* Collapsible categories */
+.category {
+  margin-top: 0.9rem;
+  border-top: 1px solid #ecebe6;
+  padding-top: 0.6rem;
+}
+
+.category > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.6rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.25rem;
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+.category > summary::marker {
+  color: #d17557;
+}
+
+.category-name {
+  font-weight: 600;
+  color: #141413;
+}
+
+.category-count {
+  font-size: 0.85rem;
+  color: #667085;
+}
+
+.category-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+.link-button {
+  min-height: 2.5rem;
+  padding: 0 0.25rem;
+  border: none;
+  background: none;
+  color: #9a4a2f;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Feedback directly below its input */
+.notice-slot:empty {
+  display: none;
+}
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.notice-warning {
+  border: 1px solid #f0b429;
+  border-left: 5px solid #b54708;
+  background: #fffaeb;
+  color: #7a2e0e;
+  font-weight: 500;
+}
+
+.notice-info {
+  border: 1px solid #d0d5dd;
+  background: #f9fafb;
+  color: #344054;
+}
+
+.notice-icon {
+  flex: none;
+}
+
+/* Keep the recipe button within reach: it sticks to the bottom while the lists scroll */
+.get-recipe-container {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+  padding: 0.75rem 1.25rem;
+  border: 1px solid #e4e1d8;
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.get-recipe-container .recipe-buttons {
+  margin-top: 0;
+  flex-wrap: wrap;
+}
+
+.get-recipe-container .recipe-buttons button {
+  min-height: 2.75rem;
+}
+
+/* Phones: tighter page padding, compact sticky bar, one or two columns */
+@media (max-width: 640px) {
+  main {
+    padding: 20px 16px 10px;
+  }
+
+  .add-ingredient-form button {
+    width: auto;
+    flex: none;
+  }
+
+  .add-ingredient-form input {
+    min-width: 0;
+  }
+
+  .get-recipe-container {
+    padding: 0.6rem 0.75rem;
+  }
+
+  .get-recipe-text p:not(.notice) {
+    display: none;
+  }
+
+  .get-recipe-container h3 {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  .search-input {
+    max-width: none;
+  }
 }
