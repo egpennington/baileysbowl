@@ -3,6 +3,8 @@
 // Authorization: a remembered-device cookie (HttpOnly, set by /api/session) or the
 // passcode, which is kept in sessionStorage only for the current tab.
 
+import { dedupeIngredients } from "./cupboard.js"
+
 const RECIPE_ENDPOINT = "/api/recipe"
 const SESSION_ENDPOINT = "/api/session"
 const PASSCODE_KEY = "baileysbowl-passcode"
@@ -84,7 +86,8 @@ export async function forgetDevice() {
 }
 
 export async function getRecipeFromChefClaude(ingredientsArr, cuisine, { remember = false } = {}) {
-    const body = JSON.stringify({ ingredients: ingredientsArr, cuisine })
+    // Never send the same ingredient twice (trim + case-insensitive; first occurrence kept).
+    const body = JSON.stringify({ ingredients: dedupeIngredients(ingredientsArr), cuisine })
 
     // First try with this tab's passcode, or with no passcode so a remembered-device cookie can authorize.
     let response = await postRecipe(body, readPasscode())

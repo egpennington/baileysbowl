@@ -195,3 +195,9 @@ test("never talks to Anthropic directly", async () => {
     await getRecipeFromChefClaude(["rice"], "Any")
     assert.ok(fetchCalls.every((c) => !String(c.url).includes("anthropic.com")))
 })
+
+test("outgoing recipe request is de-duplicated (trim + case-insensitive, first kept)", async () => {
+    cookieSet = true
+    await getRecipeFromChefClaude(["Rice", "egg", " rice ", "EGG", "white rice", "brown rice", "White Rice"], "Any")
+    assert.deepEqual(JSON.parse(recipeCalls()[0].init.body).ingredients, ["Rice", "egg", "white rice", "brown rice"])
+})
