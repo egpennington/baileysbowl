@@ -1,11 +1,25 @@
 export default function IngredientsList(props) {
-  const ingredientList = props.ingredients.map((item, index) => 
-    (<li key={index}>{item}</li>)
-  );
+  const ingredientList = props.ingredients.map((item, index) => (
+    <li key={`${index}-${item}`}>
+      <span>{item}</span>
+      <button
+        type="button"
+        className="remove-ingredient"
+        aria-label={`Remove ${item}`}
+        title="Remove"
+        onClick={() => props.onRemove(index)}
+      >
+        ×
+      </button>
+    </li>
+  ));
 
   return (
     <section>
-      <h2>Ingredients on hand:</h2>
+      <h2>
+        Ingredients on hand{" "}
+        <span className="ingredient-count">({props.ingredients.length})</span>:
+      </h2>
       <ul className="ingredients-list" aria-live="polite">
         {ingredientList}
       </ul>

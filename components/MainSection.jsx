@@ -2,7 +2,17 @@
 import React from "react";
 import ClaudeRecipe from "./ClaudeRecipe";
 import IngredientsList from "./IngredientsList";
+import Cupboard from "./Cupboard";
 import { getRecipeFromChefClaude, getDeviceStatus, forgetDevice } from "../src/ai";
+import { loadCupboard, saveCupboard, removeIngredientAt } from "../src/cupboard";
+import {
+    MAX_RECIPE_NAME,
+    defaultRecipeName,
+    displayName,
+    findSavedByContent,
+    saveRecipe,
+    renameSavedRecipe,
+} from "../src/recipes";
 
 // Single source of truth for UI version label
 import packageJson from "../package.json"
@@ -30,6 +40,12 @@ export default function MainSection() {
         const saved = localStorage.getItem("baileysbowl-saved-recipes");
         return saved ? JSON.parse(saved) : [];
     });
+
+    // Permanent cupboard, kept separate from the current recipe's ingredients
+    const [cupboard, setCupboard] = React.useState(() => loadCupboard());
+    React.useEffect(() => {
+        saveCupboard(cupboard);
+    }, [cupboard]);
 
     const recipeSection = React.useRef(null);
 
@@ -124,20 +140,20 @@ export default function MainSection() {
         setError("");
     }
 
-    // Save current recipe into saved list
-    function saveCurrentRecipe() {
+    // Save current recipe into saved list (skipped if the same recipe content is already saved)
+    function saveCurrentRecipe(name) {
         if (!recipe) return;
-
-        const entry = {
-            id: Date.now(),
-            recipe,
-            cuisine,
-            ingredients,
-            savedAt: new Date().toISOString(),
-        };
-
-        setSavedRecipes((prev) => [entry, ...prev]);
+        setSavedRecipes((prev) => saveRecipe(prev, { recipe, cuisine, ingredients, name }).savedRecipes);
     }
+
+    // Rename a saved recipe in place
+    const [renaming, setRenaming] = React.useState(null); // { id, value }
+    function confirmRename() {
+        setSavedRecipes((prev) => renameSavedRecipe(prev, renaming.id, renaming.value));
+        setRenaming(null);
+    }
+
+    const alreadySaved = findSavedByContent(savedRecipes, recipe);
 
     // Delete a saved recipe by id
     function deleteSavedRecipe(id) {
@@ -181,12 +197,20 @@ export default function MainSection() {
                     </div>
                 </section>
 
+                <Cupboard
+                    cupboard={cupboard}
+                    setCupboard={setCupboard}
+                    ingredients={ingredients}
+                    setIngredients={setIngredients}
+                />
+
                 {ingredients.length > 0 && (
                     <IngredientsList
                         ref={recipeSection}
                         ingredients={ingredients}
                         getRecipe={getRecipe}
                         onStartNew={startNewRecipe}
+                        onRemove={(index) => setIngredients((prev) => removeIngredientAt(prev, index))}
                         isLoading={isLoading}
                     />
                 )}
@@ -199,7 +223,10 @@ export default function MainSection() {
 
                 {recipe && (
                     <ClaudeRecipe
+                        key={recipe}
                         recipe={recipe}
+                        defaultName={defaultRecipeName(recipe, cuisine)}
+                        savedAs={alreadySaved ? displayName(alreadySaved) : null}
                         onSave={saveCurrentRecipe}
                         onClose={() => setRecipe("")}
                     />
@@ -216,11 +243,26 @@ export default function MainSection() {
                                     className="saved-recipes-item"
                                 >
                                     <div>
-                                        <strong>
-                                            {item.cuisine || "Any"} recipe
-                                        </strong>
+                                        {renaming?.id === item.id ? (
+                                            <form className="recipe-rename-form" action={confirmRename}>
+                                                <input
+                                                    type="text"
+                                                    value={renaming.value}
+                                                    onChange={(e) => setRenaming({ id: item.id, value: e.target.value })}
+                                                    aria-label={`Rename ${displayName(item)}`}
+                                                    maxLength={MAX_RECIPE_NAME}
+                                                    autoFocus
+                                                />
+                                                <button type="submit" className="secondary-button">Save</button>
+                                                <button type="button" className="secondary-button" onClick={() => setRenaming(null)}>
+                                                    Cancel
+                                                </button>
+                                            </form>
+                                        ) : (
+                                            <strong>{displayName(item)}</strong>
+                                        )}
                                         <div className="saved-recipes-meta">
-                                            Saved{" "}
+                                            {item.cuisine || "Any"} · Saved{" "}
                                             {new Date(
                                                 item.savedAt
                                             ).toLocaleString()}
@@ -234,6 +276,13 @@ export default function MainSection() {
                                             onClick={() => setRecipe(item.recipe)}
                                         >
                                             View
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="secondary-button"
+                                            onClick={() => setRenaming({ id: item.id, value: displayName(item) })}
+                                        >
+                                            Rename
                                         </button>
                                         <button
                                             type="button"

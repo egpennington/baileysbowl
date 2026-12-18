@@ -349,3 +349,155 @@ fieldset {
 .device-access label {
   cursor: pointer;
 }
+
+/* My Personal Cupboard */
+.cupboard {
+  margin-top: 30px;
+}
+
+.cupboard summary {
+  cursor: pointer;
+}
+
+.cupboard summary h2 {
+  display: inline;
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.cupboard-count,
+.ingredient-count {
+  font-weight: 400;
+  color: #777;
+}
+
+.cupboard-add,
+.cupboard-actions,
+.recipe-name-form,
+.recipe-rename-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.cupboard-add input,
+.recipe-name-form input,
+.recipe-rename-form input {
+  flex: 1 1 10rem;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  font-size: 0.95rem;
+}
+
+.cupboard-actions .secondary-button {
+  padding: 0.4rem 0.9rem;
+  font-size: 0.85rem;
+}
+
+.cupboard-actions .secondary-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.cupboard-message,
+.cupboard-empty {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: #555;
+}
+
+/* Responsive columns: 2 on phones, 3 on desktop (main is max 600px) */
+.cupboard-grid {
+  list-style: none;
+  padding: 0;
+  margin-top: 0.75rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.25rem 0.75rem;
+}
+
+.cupboard-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+  background: #fafaf8;
+}
+
+.cupboard-item label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  color: #475467;
+}
+
+.cupboard-item-actions,
+.cupboard-edit {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.cupboard-edit {
+  width: 100%;
+}
+
+.cupboard-edit input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.2rem 0.4rem;
+  border: 1px solid #d0d5dd;
+  border-radius: 4px;
+}
+
+.cupboard-item button,
+.remove-ingredient {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0.25rem 0.4rem;
+  border-radius: 4px;
+  color: #667085;
+}
+
+.cupboard-item button:hover,
+.remove-ingredient:hover {
+  background: #eee;
+}
+
+/* Ingredients on hand: remove (x) button beside each item */
+.ingredients-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.remove-ingredient {
+  color: #b71c1c;
+  font-size: 1.15rem;
+}
+
+.saved-as {
+  font-size: 0.875rem;
+  color: #2e7d32;
+}
+
+/* Saved recipes: let the name and the View/Rename/Delete buttons wrap on narrow screens */
+.saved-recipes-item {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.saved-recipes-actions {
+  flex-wrap: wrap;
+}
