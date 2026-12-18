@@ -4,7 +4,13 @@ import ClaudeRecipe from "./ClaudeRecipe";
 import IngredientsList from "./IngredientsList";
 import Cupboard from "./Cupboard";
 import { getRecipeFromChefClaude, getDeviceStatus, forgetDevice } from "../src/ai";
-import { loadCupboard, saveCupboard, removeIngredientAt } from "../src/cupboard";
+import {
+    loadCupboard,
+    saveCupboard,
+    removeIngredientAt,
+    dedupeIngredients,
+    addIngredientToList,
+} from "../src/cupboard";
 import {
     MAX_RECIPE_NAME,
     defaultRecipeName,
@@ -19,10 +25,10 @@ import packageJson from "../package.json"
 const APP_VERSION = packageJson.version;
 
 export default function MainSection() {
-    // Load ingredients from localStorage
+    // Load ingredients from localStorage (legacy duplicates removed; first occurrence kept)
     const [ingredients, setIngredients] = React.useState(() => {
         const saved = localStorage.getItem("baileysbowl-ingredients");
-        return saved ? JSON.parse(saved) : [];
+        return saved ? dedupeIngredients(JSON.parse(saved)) : [];
     });
 
     // Load recipe from localStorage
@@ -126,10 +132,12 @@ export default function MainSection() {
         setDevice(await getDeviceStatus());
     }
 
+    const [addMessage, setAddMessage] = React.useState("");
+
     function addIngredient(formData) {
-        const newIngredient = formData.get("ingredient");
-        if (!newIngredient) return;
-        setIngredients((prev) => [...prev, newIngredient]);
+        const result = addIngredientToList(ingredients, formData.get("ingredient") ?? "");
+        setAddMessage(result.error ?? "");
+        if (!result.error) setIngredients(result.ingredients);
     }
 
     // Start new recipe = full reset of current session
@@ -172,6 +180,9 @@ export default function MainSection() {
                     />
                     <button>Add ingredient</button>
                 </form>
+                {addMessage && (
+                    <p className="add-ingredient-message" role="status">{addMessage}</p>
+                )}
 
                 {/* Cuisine selector */}
                 <section className="cuisine-selector">

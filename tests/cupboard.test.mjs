@@ -15,6 +15,9 @@ import {
     selectAll,
     deselectAll,
     removeIngredientAt,
+    dedupeIngredients,
+    addIngredientToList,
+    DUPLICATE_MESSAGE,
 } from "../src/cupboard.js"
 
 const memoryStorage = (initial = {}) => {
@@ -32,7 +35,7 @@ test("rejects duplicates: trimmed, case-insensitive", () => {
     const start = ["Gochujang"]
     for (const dup of ["gochujang", " GOCHUJANG ", "GoChuJang"]) {
         const r = addToCupboard(start, dup)
-        assert.match(r.error, /already in your cupboard/)
+        assert.equal(r.error, "Ingredient already added.")
         assert.equal(r.cupboard, start)
     }
 })
@@ -131,4 +134,48 @@ test("removing from the active list does not touch the cupboard", () => {
     const after = removeIngredientAt(current, 0)
     assert.deepEqual(after, ["egg"])
     assert.deepEqual(cupboard, ["rice", "egg"])
+})
+
+// ---- Duplicate prevention throughout the app ----
+
+test("one friendly duplicate message everywhere", () => {
+    assert.equal(DUPLICATE_MESSAGE, "Ingredient already added.")
+    assert.equal(addToCupboard(["Rice"], " rice ").error, DUPLICATE_MESSAGE)
+    assert.equal(renameInCupboard(["Rice", "egg"], 1, "RICE").error, DUPLICATE_MESSAGE)
+    assert.equal(addIngredientToList(["Rice"], "RICE").error, DUPLICATE_MESSAGE)
+})
+
+test("complete names only: distinct ingredients are preserved, no fuzzy matching", () => {
+    let c = []
+    for (const n of ["white rice", "brown rice", "rice", "Rice noodles", "riced cauliflower"]) c = addToCupboard(c, n).cupboard
+    assert.deepEqual(c, ["white rice", "brown rice", "rice", "Rice noodles", "riced cauliflower"])
+    assert.deepEqual(dedupeIngredients(["white rice", "brown rice", "White Rice ", " BROWN RICE"]), ["white rice", "brown rice"])
+})
+
+test("legacy duplicates removed, first occurrence kept exactly as stored", () => {
+    const legacy = ["Rice", "egg", " rice", "EGG", "kimchi", "rice "]
+    assert.deepEqual(dedupeIngredients(legacy), ["Rice", "egg", "kimchi"])
+    assert.deepEqual(legacy, ["Rice", "egg", " rice", "EGG", "kimchi", "rice "], "input not mutated")
+    assert.deepEqual(dedupeIngredients([]), [])
+})
+
+test("adding to Ingredients on hand blocks duplicates with the message", () => {
+    const list = ["Rice", "egg"]
+    assert.deepEqual(addIngredientToList(list, "  garlic "), { ingredients: ["Rice", "egg", "garlic"] })
+    const dup = addIngredientToList(list, " RICE ")
+    assert.equal(dup.error, "Ingredient already added.")
+    assert.equal(dup.ingredients, list)
+    assert.deepEqual(addIngredientToList(list, "   "), { ingredients: list }, "blank input ignored silently")
+    assert.deepEqual(addIngredientToList(list, "brown rice").ingredients, ["Rice", "egg", "brown rice"])
+})
+
+test("importing and selecting never create duplicates", () => {
+    const imported = importIntoCupboard(["Rice"], ["rice", "Egg", "egg ", "brown rice"])
+    assert.deepEqual(imported.cupboard, ["Rice", "Egg", "brown rice"])
+    const cupboard = ["Rice", "Egg", "brown rice"]
+    let current = ["rice ", "garlic"] // a one-off already matching a cupboard item
+    current = selectIngredient(current, "Rice")
+    current = selectAll(current, cupboard)
+    assert.deepEqual(current, ["rice ", "garlic", "Egg", "brown rice"])
+    assert.deepEqual(dedupeIngredients(current), current)
 })

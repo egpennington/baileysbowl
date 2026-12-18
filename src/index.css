@@ -403,6 +403,7 @@ fieldset {
   cursor: default;
 }
 
+.add-ingredient-message,
 .cupboard-message,
 .cupboard-empty {
   margin-top: 0.5rem;

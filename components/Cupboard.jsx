@@ -11,6 +11,7 @@ import {
     deselectIngredient,
     selectAll,
     deselectAll,
+    dedupeIngredients,
 } from "../src/cupboard";
 
 // My Personal Cupboard: permanent ingredients. Ticking an item adds it to the current
@@ -47,8 +48,10 @@ export default function Cupboard({ cupboard, setCupboard, ingredients, setIngred
         if (result.error) return setMessage(result.error);
         const newName = result.cupboard[editing.index];
         setCupboard(result.cupboard);
-        // Keep a selected item selected under its new name.
-        setIngredients((prev) => prev.map((item) => (sameIngredient(item, oldName) ? newName : item)));
+        // Keep a selected item selected under its new name, without creating a duplicate.
+        setIngredients((prev) =>
+            dedupeIngredients(prev.map((item) => (sameIngredient(item, oldName) ? newName : item)))
+        );
         setEditing(null);
         setMessage("");
     }
